@@ -1,11 +1,11 @@
 server:
-  port: 8083
+  port: 8084
 
 spring:
   application:
     name: shipping-service
   datasource:
-    url: jdbc:postgresql://localhost:5434/inventory_db
+    url: jdbc:postgresql://localhost:5434/shipping_db
     username: postgres
     password: password
     driver-class-name: org.postgresql.Driver
@@ -16,13 +16,16 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
-      group-id: inventory-group
+      group-id: shipping-service-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+outbox:
+  topic: shipping.events.v1
 
 management:
   endpoints:
