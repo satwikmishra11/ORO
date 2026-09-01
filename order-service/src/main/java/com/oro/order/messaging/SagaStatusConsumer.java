@@ -35,8 +35,8 @@ public class SagaStatusConsumer {
                     record.value(), new TypeReference<>() {}
             );
 
-            String eventType = envelope.getEventType();
-            UUID eventId = envelope.getEventId();
+            String eventType = envelope.eventType();
+            UUID eventId = envelope.eventId();
             
             // Only care about certain events
             if (!isSagaEvent(eventType)) {
@@ -49,9 +49,9 @@ public class SagaStatusConsumer {
             }
 
             // The payload has orderId inside it. For some events it's orderId. We extract it from Map.
-            Object orderIdObj = envelope.getPayload().get("orderId");
+            Object orderIdObj = envelope.payload().get("orderId");
             if (orderIdObj == null) {
-                log.warn("Payload missing orderId: {}", envelope.getPayload());
+                log.warn("Payload missing orderId: {}", envelope.payload());
                 return;
             }
             UUID orderId = UUID.fromString(orderIdObj.toString());

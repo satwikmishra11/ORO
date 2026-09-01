@@ -52,7 +52,10 @@ public class EndToEndSagaIntegrationTest {
         registry.add("spring.datasource.url", () -> postgres.getJdbcUrl() + "&currentSchema=order_db");
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
         registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "update");
         registry.add("outbox.topic", () -> "orders.events.v1");
     }
 
@@ -67,11 +70,16 @@ public class EndToEndSagaIntegrationTest {
         // Start Payment Service
         paymentCtx = new SpringApplicationBuilder(PaymentApplication.class)
                 .properties(
+                        "spring.config.name=payment-test",
                         "server.port=0",
                         "spring.datasource.url=" + postgres.getJdbcUrl() + "&currentSchema=payment_db",
                         "spring.datasource.username=" + postgres.getUsername(),
                         "spring.datasource.password=" + postgres.getPassword(),
+                        "spring.datasource.driver-class-name=org.postgresql.Driver",
+                        "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
                         "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
+                        "spring.kafka.consumer.group-id=payment-service-group",
+                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "outbox.topic=payments.events.v1",
                         "spring.jpa.hibernate.ddl-auto=update"
                 ).run();
@@ -79,11 +87,16 @@ public class EndToEndSagaIntegrationTest {
         // Start Inventory Service
         inventoryCtx = new SpringApplicationBuilder(InventoryApplication.class)
                 .properties(
+                        "spring.config.name=inventory-test",
                         "server.port=0",
                         "spring.datasource.url=" + postgres.getJdbcUrl() + "&currentSchema=inventory_db",
                         "spring.datasource.username=" + postgres.getUsername(),
                         "spring.datasource.password=" + postgres.getPassword(),
+                        "spring.datasource.driver-class-name=org.postgresql.Driver",
+                        "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
                         "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
+                        "spring.kafka.consumer.group-id=inventory-service-group",
+                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "outbox.topic=inventory.events.v1",
                         "spring.jpa.hibernate.ddl-auto=update"
                 ).run();
@@ -91,11 +104,16 @@ public class EndToEndSagaIntegrationTest {
         // Start Shipping Service
         shippingCtx = new SpringApplicationBuilder(ShippingApplication.class)
                 .properties(
+                        "spring.config.name=shipping-test",
                         "server.port=0",
                         "spring.datasource.url=" + postgres.getJdbcUrl() + "&currentSchema=shipping_db",
                         "spring.datasource.username=" + postgres.getUsername(),
                         "spring.datasource.password=" + postgres.getPassword(),
+                        "spring.datasource.driver-class-name=org.postgresql.Driver",
+                        "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
                         "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
+                        "spring.kafka.consumer.group-id=shipping-service-group",
+                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "outbox.topic=shipping.events.v1",
                         "spring.jpa.hibernate.ddl-auto=update"
                 ).run();
@@ -113,7 +131,8 @@ public class EndToEndSagaIntegrationTest {
         // We know CUST-100 has 5000 balance and product 11111111-1111-1111-1111-111111111111 has 100 stock
         // POST /orders
         Map<String, Object> request = Map.of(
-                "customerId", "CUST-100",
+                "customerId", "11111111-1111-1111-1111-111111111111",
+                "shippingAddress", "123 Main St",
                 "items", List.of(
                         Map.of(
                                 "productId", "11111111-1111-1111-1111-111111111111",
@@ -124,7 +143,7 @@ public class EndToEndSagaIntegrationTest {
         );
 
         ResponseEntity<Map> response = restTemplate.postForEntity("/orders", request, Map.class);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         
         String orderIdStr = (String) response.getBody().get("id");
         UUID orderId = UUID.fromString(orderIdStr);

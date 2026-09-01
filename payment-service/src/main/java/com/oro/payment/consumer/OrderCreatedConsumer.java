@@ -21,13 +21,15 @@ public class OrderCreatedConsumer {
 
     @KafkaListener(topics = "orders.events.v1", groupId = "${spring.kafka.consumer.group-id}")
     public void consume(String message) {
+        log.info("payment-service received message on orders.events.v1: {}", message);
         try {
             EventEnvelope<OrderCreatedV1> envelope = objectMapper.readValue(
                     message,
                     new TypeReference<EventEnvelope<OrderCreatedV1>>() {}
             );
 
-            if ("OrderCreatedV1".equals(envelope.eventType())) {
+            log.info("Parsed eventType: {}", envelope.eventType());
+            if ("OrderCreated".equals(envelope.eventType())) {
                 OrderCreatedV1 event = envelope.payload();
                 paymentService.processOrderCreated(
                         envelope.eventId(),
@@ -36,8 +38,8 @@ public class OrderCreatedConsumer {
                         event.totalAmount()
                 );
             }
-        } catch (JsonProcessingException e) {
-            log.error("Failed to deserialize OrderCreatedV1 event", e);
+        } catch (Exception e) {
+            log.error("Failed to process OrderCreated event in payment-service", e);
         }
     }
 }
