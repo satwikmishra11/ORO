@@ -90,22 +90,28 @@ class OutboxRelayIntegrationTest {
 
         consumerExecutor = Executors.newSingleThreadExecutor();
         consumerExecutor.submit(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
-                ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(100));
-                for (ConsumerRecord<String, String> record : records) {
-                    receivedRecords.add(record);
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(100));
+                    for (ConsumerRecord<String, String> record : records) {
+                        receivedRecords.add(record);
+                    }
                 }
+            } catch (org.apache.kafka.common.errors.WakeupException e) {
+                // Ignore exception if closing
+            } finally {
+                consumer.close();
             }
         });
     }
 
     @AfterEach
     void teardown() {
-        if (consumerExecutor != null) {
-            consumerExecutor.shutdownNow();
-        }
         if (consumer != null) {
-            consumer.close();
+            consumer.wakeup();
+        }
+        if (consumerExecutor != null) {
+            consumerExecutor.shutdown();
         }
     }
 
