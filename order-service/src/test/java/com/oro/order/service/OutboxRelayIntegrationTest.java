@@ -5,7 +5,7 @@ import com.oro.common.event.EventEnvelope;
 import com.oro.order.api.dto.CreateOrderItemRequest;
 import com.oro.order.api.dto.CreateOrderRequest;
 import com.oro.order.repository.OrderRepository;
-import com.oro.order.repository.OutboxEventRepository;
+import com.oro.outbox.repository.OutboxEventRepository;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;

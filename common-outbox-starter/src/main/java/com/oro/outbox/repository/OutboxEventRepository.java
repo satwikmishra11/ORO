@@ -1,6 +1,6 @@
-package com.oro.order.repository;
+package com.oro.outbox.repository;
 
-import com.oro.order.domain.OutboxEvent;
+import com.oro.outbox.domain.OutboxEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

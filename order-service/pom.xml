@@ -81,6 +81,11 @@
             <artifactId>common-event-schemas</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.oro</groupId>
+            <artifactId>common-outbox-starter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 
     <build>

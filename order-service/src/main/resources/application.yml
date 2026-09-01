@@ -28,6 +28,9 @@ spring:
       host: localhost
       port: 6380
 
+outbox:
+  topic: orders.events.v1
+
 management:
   endpoints:
     web:

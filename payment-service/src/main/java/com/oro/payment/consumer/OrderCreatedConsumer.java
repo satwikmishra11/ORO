@@ -1,0 +1,43 @@
+package com.oro.payment.consumer;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oro.common.event.EventEnvelope;
+import com.oro.common.event.order.OrderCreatedV1;
+import com.oro.payment.service.PaymentService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class OrderCreatedConsumer {
+
+    private final PaymentService paymentService;
+    private final ObjectMapper objectMapper;
+
+    @KafkaListener(topics = "orders.events.v1", groupId = "${spring.kafka.consumer.group-id}")
+    public void consume(String message) {
+        try {
+            EventEnvelope<OrderCreatedV1> envelope = objectMapper.readValue(
+                    message,
+                    new TypeReference<EventEnvelope<OrderCreatedV1>>() {}
+            );
+
+            if ("OrderCreatedV1".equals(envelope.eventType())) {
+                OrderCreatedV1 event = envelope.payload();
+                paymentService.processOrderCreated(
+                        envelope.eventId(),
+                        event.orderId(),
+                        event.customerId(),
+                        event.totalAmount()
+                );
+            }
+        } catch (JsonProcessingException e) {
+            log.error("Failed to deserialize OrderCreatedV1 event", e);
+        }
+    }
+}

@@ -5,7 +5,7 @@ import com.oro.order.api.dto.CreateOrderRequest;
 import com.oro.order.api.dto.OrderResponse;
 import com.oro.order.domain.OrderStatus;
 import com.oro.order.repository.OrderRepository;
-import com.oro.order.repository.OutboxEventRepository;
+import com.oro.outbox.repository.OutboxEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;

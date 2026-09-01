@@ -1,8 +1,8 @@
-package com.oro.order.service;
+package com.oro.outbox.service;
 
-import com.oro.order.domain.OutboxEvent;
-import com.oro.order.domain.OutboxStatus;
-import com.oro.order.repository.OutboxEventRepository;
+import com.oro.outbox.domain.OutboxEvent;
+import com.oro.outbox.domain.OutboxStatus;
+import com.oro.outbox.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -21,8 +21,10 @@ public class OutboxRelay {
     private final OutboxEventRepository outboxEventRepository;
     private final KafkaTemplate<String, String> kafkaTemplate;
 
+    @org.springframework.beans.factory.annotation.Value("${outbox.topic}")
+    private String topic;
+
     private static final int MAX_RETRIES = 3;
-    private static final String TOPIC = "orders.events.v1";
 
     @Scheduled(fixedDelay = 500)
     @Transactional
@@ -35,7 +37,7 @@ public class OutboxRelay {
         for (OutboxEvent event : events) {
             try {
                 // Send synchronously to ensure ordered delivery and safe JPA entity modification
-                kafkaTemplate.send(TOPIC, event.getAggregateId(), event.getPayload()).join();
+                kafkaTemplate.send(topic, event.getAggregateId(), event.getPayload()).join();
                 
                 event.setStatus(OutboxStatus.PUBLISHED);
                 event.setPublishedAt(Instant.now());

@@ -26,6 +26,7 @@
     <modules>
         <module>common-event-schemas</module>
         <module>common-idempotency-starter</module>
+        <module>common-outbox-starter</module>
         <module>order-service</module>
         <module>payment-service</module>
         <module>inventory-service</module>

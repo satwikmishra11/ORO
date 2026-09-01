@@ -1,4 +1,4 @@
-package com.oro.order.domain;
+package com.oro.outbox.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
