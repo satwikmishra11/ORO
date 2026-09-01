@@ -37,6 +37,19 @@ CREATE TABLE IF NOT EXISTS processed_events (
     PRIMARY KEY (event_id, consumer_name)
 );
 
+CREATE TABLE IF NOT EXISTS product_stock (
+    product_id UUID PRIMARY KEY,
+    available_qty INT NOT NULL,
+    reserved_qty INT NOT NULL
+);
+
+INSERT INTO product_stock (product_id, available_qty, reserved_qty)
+VALUES 
+    ('11111111-1111-1111-1111-111111111111', 100, 0),
+    ('22222222-2222-2222-2222-222222222222', 50, 0),
+    ('33333333-3333-3333-3333-333333333333', 10, 0)
+ON CONFLICT DO NOTHING;
+
 \c shipping_db
 CREATE TABLE IF NOT EXISTS processed_events (
     event_id UUID NOT NULL,
