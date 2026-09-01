@@ -35,7 +35,7 @@ public class PaymentService {
     private final ObjectMapper objectMapper;
 
     @Transactional
-    public void processOrderCreated(UUID eventId, String orderId, String customerId, BigDecimal totalAmount) {
+    public void processOrderCreated(UUID eventId, UUID orderId, UUID customerId, BigDecimal totalAmount) {
         if (!idempotencyGuard.tryClaim("payment-service", eventId)) {
             log.info("Duplicate event {}, skipping payment processing for order {}", eventId, orderId);
             return;
@@ -43,7 +43,7 @@ public class PaymentService {
 
         log.info("Processing payment for order {} (amount: {})", orderId, totalAmount);
         
-        Optional<CustomerBalance> balanceOpt = customerBalanceRepository.findByCustomerId(customerId);
+        Optional<CustomerBalance> balanceOpt = customerBalanceRepository.findByCustomerId(customerId.toString());
         
         if (balanceOpt.isPresent() && balanceOpt.get().getBalance().compareTo(totalAmount) >= 0) {
             CustomerBalance balance = balanceOpt.get();
@@ -51,26 +51,25 @@ public class PaymentService {
             customerBalanceRepository.save(balance);
 
             Payment payment = Payment.builder()
-                    .orderId(orderId)
+                    .orderId(orderId.toString())
                     .amount(totalAmount)
                     .status(PaymentStatus.COMPLETED)
                     .build();
             paymentRepository.save(payment);
 
-            PaymentCompletedV1 payload = new PaymentCompletedV1(orderId, payment.getId(), totalAmount);
-            EventEnvelope<PaymentCompletedV1> envelope = new EventEnvelope<>(
-                    UUID.randomUUID(),
+            PaymentCompletedV1 payload = new PaymentCompletedV1(orderId, payment.getId());
+            EventEnvelope<PaymentCompletedV1> envelope = EventEnvelope.create(
                     "PaymentCompletedV1",
-                    orderId,
+                    orderId.toString(),
                     "1.0",
                     payload
             );
 
-            saveOutboxEvent(orderId, "PaymentCompletedV1", envelope);
+            saveOutboxEvent(orderId.toString(), "PaymentCompletedV1", envelope);
             log.info("Payment completed for order {}", orderId);
         } else {
             Payment payment = Payment.builder()
-                    .orderId(orderId)
+                    .orderId(orderId.toString())
                     .amount(totalAmount)
                     .status(PaymentStatus.FAILED)
                     .build();
@@ -78,15 +77,14 @@ public class PaymentService {
 
             String reason = balanceOpt.isEmpty() ? "Customer not found" : "Insufficient funds";
             PaymentFailedV1 payload = new PaymentFailedV1(orderId, reason);
-            EventEnvelope<PaymentFailedV1> envelope = new EventEnvelope<>(
-                    UUID.randomUUID(),
+            EventEnvelope<PaymentFailedV1> envelope = EventEnvelope.create(
                     "PaymentFailedV1",
-                    orderId,
+                    orderId.toString(),
                     "1.0",
                     payload
             );
 
-            saveOutboxEvent(orderId, "PaymentFailedV1", envelope);
+            saveOutboxEvent(orderId.toString(), "PaymentFailedV1", envelope);
             log.info("Payment failed for order {}: {}", orderId, reason);
         }
     }
