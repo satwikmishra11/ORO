@@ -29,6 +29,7 @@ public class OutboxRelay {
     @Scheduled(fixedDelay = 500)
     @Transactional
     public void relayEvents() {
+        log.info("OutboxRelay checking for pending events...");
         List<OutboxEvent> events = outboxEventRepository.findPendingEventsForUpdate(100);
         if (events.isEmpty()) {
             return;
@@ -41,7 +42,7 @@ public class OutboxRelay {
                 
                 event.setStatus(OutboxStatus.PUBLISHED);
                 event.setPublishedAt(Instant.now());
-                log.debug("Successfully published event {} to Kafka", event.getId());
+                log.info("Successfully published event {} to Kafka", event.getId());
             } catch (Exception ex) {
                 log.error("Failed to publish event {}", event.getId(), ex);
                 event.setRetryCount(event.getRetryCount() + 1);

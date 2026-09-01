@@ -19,7 +19,7 @@ public class OrderCreatedConsumer {
     private final PaymentService paymentService;
     private final ObjectMapper objectMapper;
 
-    @KafkaListener(topics = "orders.events.v1", groupId = "${spring.kafka.consumer.group-id}")
+    @KafkaListener(topics = "orders.events.v1", groupId = "payment-service-group")
     public void consume(String message) {
         log.info("payment-service received message on orders.events.v1: {}", message);
         try {

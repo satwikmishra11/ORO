@@ -24,13 +24,17 @@ public class PaymentCompletedConsumer {
     @KafkaListener(topics = "payments.events.v1", groupId = "inventory-service-group")
     @Transactional
     public void consume(String message) {
+        log.info("inventory-service received message on payments.events.v1: {}", message);
         try {
             EventEnvelope<PaymentCompletedV1> envelope = objectMapper.readValue(message, new TypeReference<>() {});
+            log.info("Parsed envelope eventType: '{}'", envelope.eventType());
             
-            if (!"PaymentCompleted".equals(envelope.eventType())) {
+            if (!"PaymentCompletedV1".equals(envelope.eventType())) {
+                log.info("Event type mismatch. Expected PaymentCompletedV1 but got {}", envelope.eventType());
                 return;
             }
             
+            log.info("Checking idempotency for eventId: {}", envelope.eventId());
             if (!idempotencyGuard.tryClaim("inventory-service", envelope.eventId())) {
                 log.info("Event {} already processed by inventory-service, skipping", envelope.eventId());
                 return;
@@ -40,6 +44,7 @@ public class PaymentCompletedConsumer {
             log.info("Processing PaymentCompleted event for order {}", payload.orderId());
             
             inventoryService.processPaymentCompleted(payload.orderId());
+            log.info("Successfully processed PaymentCompleted event for order {}", payload.orderId());
             
         } catch (Exception e) {
             log.error("Error processing payment completed event", e);

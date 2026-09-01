@@ -131,7 +131,7 @@ public class EndToEndSagaIntegrationTest {
         // We know CUST-100 has 5000 balance and product 11111111-1111-1111-1111-111111111111 has 100 stock
         // POST /orders
         Map<String, Object> request = Map.of(
-                "customerId", "11111111-1111-1111-1111-111111111111",
+                "customerId", "22222222-2222-2222-2222-222222222222",
                 "shippingAddress", "123 Main St",
                 "items", List.of(
                         Map.of(
