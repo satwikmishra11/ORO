@@ -38,4 +38,6 @@ public class OutboxEvent {
 
     @Enumerated(EnumType.STRING)
     private OutboxStatus status;
+
+    private int retryCount = 0;
 }

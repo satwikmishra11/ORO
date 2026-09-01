@@ -2,6 +2,8 @@ package com.oro.order.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oro.common.event.EventEnvelope;
+import com.oro.common.event.order.OrderCreatedV1;
 import com.oro.order.api.dto.CreateOrderRequest;
 import com.oro.order.api.dto.OrderItemResponse;
 import com.oro.order.api.dto.OrderResponse;
@@ -49,8 +51,26 @@ public class OrderService {
 
         OrderResponse response = mapToResponse(savedOrder);
         
+        List<OrderCreatedV1.OrderItem> eventItems = savedOrder.getItems().stream()
+                .map(i -> new OrderCreatedV1.OrderItem(i.getProductId(), i.getQuantity(), i.getUnitPrice()))
+                .collect(Collectors.toList());
+                
+        OrderCreatedV1 orderCreated = new OrderCreatedV1(
+                savedOrder.getId(),
+                savedOrder.getCustomerId(),
+                eventItems,
+                savedOrder.getTotalAmount()
+        );
+        
+        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create(
+                "OrderCreated",
+                savedOrder.getId().toString(),
+                "v1",
+                orderCreated
+        );
+        
         try {
-            String payload = objectMapper.writeValueAsString(response);
+            String payload = objectMapper.writeValueAsString(envelope);
             
             OutboxEvent outboxEvent = new OutboxEvent();
             outboxEvent.setAggregateType("Order");
