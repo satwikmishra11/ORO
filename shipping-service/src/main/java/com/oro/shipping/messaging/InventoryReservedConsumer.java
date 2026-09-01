@@ -30,16 +30,16 @@ public class InventoryReservedConsumer {
                     record.value(), new TypeReference<>() {}
             );
 
-            if (!"InventoryReserved".equals(envelope.getEventType())) {
+            if (!"InventoryReserved".equals(envelope.eventType())) {
                 return;
             }
 
-            if (!idempotencyGuard.tryClaim("shipping-inventory-reserved", envelope.getEventId())) {
-                log.info("Event {} already processed by shipping-inventory-reserved. Skipping.", envelope.getEventId());
+            if (!idempotencyGuard.tryClaim("shipping-inventory-reserved", envelope.eventId())) {
+                log.info("Event {} already processed by shipping-inventory-reserved. Skipping.", envelope.eventId());
                 return;
             }
 
-            shippingService.processInventoryReserved(envelope.getPayload().orderId());
+            shippingService.processInventoryReserved(envelope.payload().orderId());
         } catch (Exception e) {
             log.error("Error processing InventoryReserved event", e);
             throw new RuntimeException(e);

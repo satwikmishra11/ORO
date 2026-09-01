@@ -31,16 +31,16 @@ public class OrderCreatedConsumer {
                     record.value(), new TypeReference<>() {}
             );
 
-            if (!"OrderCreated".equals(envelope.getEventType())) {
+            if (!"OrderCreated".equals(envelope.eventType())) {
                 return;
             }
 
-            if (!idempotencyGuard.tryClaim("shipping-order-created", envelope.getEventId())) {
-                log.info("Event {} already processed by shipping-order-created. Skipping.", envelope.getEventId());
+            if (!idempotencyGuard.tryClaim("shipping-order-created", envelope.eventId())) {
+                log.info("Event {} already processed by shipping-order-created. Skipping.", envelope.eventId());
                 return;
             }
 
-            OrderCreatedV1 payload = envelope.getPayload();
+            OrderCreatedV1 payload = envelope.payload();
             
             ShippingOrderCache cache = ShippingOrderCache.builder()
                     .orderId(payload.orderId())

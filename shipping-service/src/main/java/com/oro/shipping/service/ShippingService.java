@@ -57,7 +57,7 @@ public class ShippingService {
         shipmentRepository.save(shipment);
 
         // Emit ShipmentCreatedV1
-        ShipmentCreatedV1 payload = new ShipmentCreatedV1(orderId, Instant.now());
+        ShipmentCreatedV1 payload = new ShipmentCreatedV1(orderId, orderId);
         EventEnvelope<ShipmentCreatedV1> envelope = EventEnvelope.create("ShipmentCreated", orderId.toString(), "1.0", payload);
         saveOutboxEvent(orderId, "ShipmentCreated", envelope);
     }
