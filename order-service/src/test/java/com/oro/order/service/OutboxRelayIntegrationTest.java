@@ -119,7 +119,7 @@ class OutboxRelayIntegrationTest {
     void shouldRelayOutboxEventToKafka() {
         // Given an order is created
         CreateOrderRequest request = CreateOrderRequest.builder()
-                .customerId(UUID.randomUUID())
+                .customerId(UUID.randomUUID()).shippingAddress("123 Main St")
                 .items(List.of(
                         CreateOrderItemRequest.builder()
                                 .productId(UUID.randomUUID())

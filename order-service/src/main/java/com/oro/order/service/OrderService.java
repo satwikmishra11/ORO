@@ -33,6 +33,7 @@ public class OrderService {
     public OrderResponse createOrder(CreateOrderRequest request) {
         Order order = new Order();
         order.setCustomerId(request.getCustomerId());
+        order.setShippingAddress(request.getShippingAddress());
         order.setStatus(OrderStatus.CREATED);
 
         BigDecimal total = BigDecimal.ZERO;
@@ -62,7 +63,8 @@ public class OrderService {
                 savedOrder.getId(),
                 savedOrder.getCustomerId(),
                 eventItems,
-                savedOrder.getTotalAmount()
+                savedOrder.getTotalAmount(),
+                savedOrder.getShippingAddress()
         );
         
         EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create(

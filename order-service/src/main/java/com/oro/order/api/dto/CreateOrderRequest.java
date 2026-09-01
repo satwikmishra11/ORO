@@ -15,4 +15,5 @@ import java.util.UUID;
 public class CreateOrderRequest {
     private UUID customerId;
     private List<CreateOrderItemRequest> items;
+    private String shippingAddress;
 }

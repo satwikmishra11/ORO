@@ -31,6 +31,8 @@ public class Order {
 
     private BigDecimal totalAmount;
 
+    private String shippingAddress;
+
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
 

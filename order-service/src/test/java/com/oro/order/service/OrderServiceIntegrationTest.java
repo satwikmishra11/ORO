@@ -64,7 +64,7 @@ class OrderServiceIntegrationTest {
     void shouldCreateOrderAndOutboxEventAtomically() {
         // Given
         CreateOrderRequest request = CreateOrderRequest.builder()
-                .customerId(UUID.randomUUID())
+                .customerId(UUID.randomUUID()).shippingAddress("123 Main St")
                 .items(List.of(
                         CreateOrderItemRequest.builder()
                                 .productId(UUID.randomUUID())
@@ -98,7 +98,7 @@ class OrderServiceIntegrationTest {
                 .when(outboxEventRepository).save(any());
 
         CreateOrderRequest request = CreateOrderRequest.builder()
-                .customerId(UUID.randomUUID())
+                .customerId(UUID.randomUUID()).shippingAddress("123 Main St")
                 .items(List.of(
                         CreateOrderItemRequest.builder()
                                 .productId(UUID.randomUUID())

@@ -8,7 +8,8 @@ public record OrderCreatedV1(
     UUID orderId,
     UUID customerId,
     List<OrderItem> items,
-    BigDecimal totalAmount
+    BigDecimal totalAmount,
+    String shippingAddress
 ) {
     public record OrderItem(UUID productId, Integer quantity, BigDecimal unitPrice) {}
 }
