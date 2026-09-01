@@ -1,0 +1,80 @@
+package com.oro.shipping.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oro.common.event.EventEnvelope;
+import com.oro.common.event.shipping.ShipmentCreatedV1;
+import com.oro.outbox.domain.OutboxEvent;
+import com.oro.outbox.domain.OutboxStatus;
+import com.oro.outbox.repository.OutboxEventRepository;
+import com.oro.shipping.domain.Shipment;
+import com.oro.shipping.domain.ShippingOrderCache;
+import com.oro.shipping.repository.ShipmentRepository;
+import com.oro.shipping.repository.ShippingOrderCacheRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ShippingService {
+
+    private final ShipmentRepository shipmentRepository;
+    private final ShippingOrderCacheRepository shippingOrderCacheRepository;
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper;
+
+    @Transactional
+    public void processInventoryReserved(UUID orderId) {
+        log.info("Processing shipping for order: {}", orderId);
+        
+        // Ensure order is known
+        ShippingOrderCache cache = shippingOrderCacheRepository.findById(orderId).orElse(null);
+        if (cache == null) {
+            log.warn("Order {} not found in shipping cache. Proceeding without address...", orderId);
+        } else {
+            log.info("Shipping to address: {}", cache.getShippingAddress());
+        }
+
+        // Simulate packing time
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        // Save Shipment
+        Shipment shipment = Shipment.builder()
+                .orderId(orderId)
+                .status("SHIPPED")
+                .createdAt(Instant.now())
+                .build();
+        shipmentRepository.save(shipment);
+
+        // Emit ShipmentCreatedV1
+        ShipmentCreatedV1 payload = new ShipmentCreatedV1(orderId, Instant.now());
+        EventEnvelope<ShipmentCreatedV1> envelope = EventEnvelope.create("ShipmentCreated", orderId.toString(), "1.0", payload);
+        saveOutboxEvent(orderId, "ShipmentCreated", envelope);
+    }
+    
+    private void saveOutboxEvent(UUID orderId, String eventType, Object envelope) {
+        try {
+            String payload = objectMapper.writeValueAsString(envelope);
+            OutboxEvent outboxEvent = new OutboxEvent();
+            outboxEvent.setAggregateType("Order");
+            outboxEvent.setAggregateId(orderId.toString());
+            outboxEvent.setEventType(eventType);
+            outboxEvent.setPayload(payload);
+            outboxEvent.setStatus(OutboxStatus.PENDING);
+            outboxEventRepository.save(outboxEvent);
+        } catch (JsonProcessingException e) {
+            log.error("Failed to serialize {} event for order {}", eventType, orderId, e);
+            throw new RuntimeException("Serialization error", e);
+        }
+    }
+}
