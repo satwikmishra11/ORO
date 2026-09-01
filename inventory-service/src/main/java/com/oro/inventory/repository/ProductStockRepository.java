@@ -12,6 +12,8 @@ import java.util.UUID;
 @Repository
 public interface ProductStockRepository extends JpaRepository<ProductStock, UUID> {
     
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ProductStock> findByProductId(UUID productId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<ProductStock> findByProductIdForUpdate(UUID productId);
 }

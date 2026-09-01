@@ -29,3 +29,6 @@ management:
     web:
       exposure:
         include: health,info
+
+outbox:
+  topic: inventory.events.v1

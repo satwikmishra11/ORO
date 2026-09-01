@@ -55,7 +55,7 @@ public class InventoryService {
             boolean allAvailable = true;
             for (UUID productId : sortedProductIds) {
                 // This acquires the pessimistic lock in a deterministic order
-                Optional<ProductStock> stockOpt = productStockRepository.findByProductId(productId);
+                Optional<ProductStock> stockOpt = productStockRepository.findByProductIdForUpdate(productId);
                 
                 int requiredQty = orderLines.stream()
                         .filter(l -> l.getProductId().equals(productId))
@@ -70,7 +70,7 @@ public class InventoryService {
             
             if (allAvailable) {
                 for (InventoryOrderLine line : orderLines) {
-                    ProductStock stock = productStockRepository.findByProductId(line.getProductId()).get();
+                    ProductStock stock = productStockRepository.findByProductIdForUpdate(line.getProductId()).get();
                     stock.setAvailableQty(stock.getAvailableQty() - line.getQuantity());
                     stock.setReservedQty(stock.getReservedQty() + line.getQuantity());
                     productStockRepository.save(stock);
