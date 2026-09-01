@@ -57,3 +57,14 @@ CREATE TABLE IF NOT EXISTS processed_events (
     processed_at TIMESTAMP NOT NULL,
     PRIMARY KEY (event_id, consumer_name)
 );
+
+CREATE TABLE IF NOT EXISTS shipments (
+    order_id UUID PRIMARY KEY,
+    status VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shipping_order_cache (
+    order_id UUID PRIMARY KEY,
+    shipping_address TEXT NOT NULL
+);
