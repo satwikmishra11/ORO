@@ -37,7 +37,12 @@ public class OutboxEvent {
     private Instant publishedAt;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
     private OutboxStatus status;
+    
+    @Column(name = "topic")
+    private String topic;
 
+    @Column(name = "retry_count", nullable = false)
     private int retryCount = 0;
 }

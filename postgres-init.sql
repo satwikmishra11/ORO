@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     created_at TIMESTAMP NOT NULL,
     published_at TIMESTAMP,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     retry_count INT NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS orders (
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS orders (
     customer_id UUID NOT NULL,
     total_amount DECIMAL(19, 2) NOT NULL,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP
 );
@@ -41,6 +43,7 @@ CREATE TABLE IF NOT EXISTS saga_instances (
     order_id UUID NOT NULL,
     current_step VARCHAR(50) NOT NULL,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP
 );
@@ -68,6 +71,7 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     created_at TIMESTAMP NOT NULL,
     published_at TIMESTAMP,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     retry_count INT NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS payments (
@@ -75,6 +79,7 @@ CREATE TABLE IF NOT EXISTS payments (
     order_id UUID NOT NULL,
     amount DECIMAL(19, 2) NOT NULL,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP
 );
@@ -103,6 +108,7 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     created_at TIMESTAMP NOT NULL,
     published_at TIMESTAMP,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     retry_count INT NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS product_stock (
@@ -139,6 +145,7 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     created_at TIMESTAMP NOT NULL,
     published_at TIMESTAMP,
     status VARCHAR(50) NOT NULL,
+    topic VARCHAR(255),
     retry_count INT NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS shipments (

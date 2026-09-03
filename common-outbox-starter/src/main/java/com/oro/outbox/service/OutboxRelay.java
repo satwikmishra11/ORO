@@ -38,7 +38,8 @@ public class OutboxRelay {
         for (OutboxEvent event : events) {
             try {
                 // Send synchronously to ensure ordered delivery and safe JPA entity modification
-                kafkaTemplate.send(topic, event.getAggregateId(), event.getPayload()).join();
+                String destinationTopic = event.getTopic() != null ? event.getTopic() : topic;
+                kafkaTemplate.send(destinationTopic, event.getAggregateId(), event.getPayload()).join();
                 
                 event.setStatus(OutboxStatus.PUBLISHED);
                 event.setPublishedAt(Instant.now());
