@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oro.common.event.EventEnvelope;
 import com.oro.common.event.shipping.ShipmentCreatedV1;
+import com.oro.common.event.shipping.ShipmentFailedV1;
 import com.oro.outbox.domain.OutboxEvent;
 import com.oro.outbox.domain.OutboxStatus;
 import com.oro.outbox.repository.OutboxEventRepository;
@@ -39,6 +40,13 @@ public class ShippingService {
             log.warn("Order {} not found in shipping cache. Proceeding without address...", orderId);
         } else {
             log.info("Shipping to address: {}", cache.getShippingAddress());
+            if (cache.getShippingAddress() != null && cache.getShippingAddress().toUpperCase().contains("INVALID")) {
+                log.error("Invalid shipping address for order {}. Failing shipment.", orderId);
+                ShipmentFailedV1 payload = new ShipmentFailedV1(orderId, "Invalid shipping address");
+                EventEnvelope<ShipmentFailedV1> envelope = EventEnvelope.create("ShipmentFailed", orderId.toString(), "1.0", payload);
+                saveOutboxEvent(orderId, "ShipmentFailed", envelope);
+                return;
+            }
         }
 
         // Simulate packing time

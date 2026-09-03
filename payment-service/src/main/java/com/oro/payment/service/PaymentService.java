@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oro.common.event.EventEnvelope;
 import com.oro.common.event.payment.PaymentCompletedV1;
 import com.oro.common.event.payment.PaymentFailedV1;
+import com.oro.common.event.payment.PaymentRefundedV1;
 import com.oro.idempotency.IdempotencyGuard;
 import com.oro.outbox.domain.OutboxEvent;
 import com.oro.outbox.domain.OutboxStatus;
@@ -89,13 +90,49 @@ public class PaymentService {
         }
     }
 
-    private void saveOutboxEvent(String aggregateId, String eventType, Object payload) {
+    @Transactional
+    public void refundPayment(UUID orderId) {
+        log.info("Processing refund for order: {}", orderId);
+        
+        Payment payment = paymentRepository.findByOrderId(orderId.toString()).orElse(null);
+        if (payment == null || payment.getStatus() != PaymentStatus.COMPLETED) {
+            log.warn("No completed payment found for order {}. Skipping refund.", orderId);
+            return;
+        }
+
+        try {
+            CustomerBalance balance = customerBalanceRepository.findByCustomerIdForUpdate(payment.getCustomerId())
+                    .orElseThrow(() -> new RuntimeException("Customer balance not found for refund"));
+            
+            balance.setBalance(balance.getBalance().add(payment.getAmount()));
+            customerBalanceRepository.save(balance);
+
+            payment.setStatus(PaymentStatus.REFUNDED);
+            paymentRepository.save(payment);
+
+            PaymentRefundedV1 payload = new PaymentRefundedV1(orderId, payment.getId());
+            EventEnvelope<PaymentRefundedV1> envelope = EventEnvelope.create(
+                    "PaymentRefundedV1",
+                    orderId.toString(),
+                    "1.0",
+                    payload
+            );
+
+            saveOutboxEvent(orderId.toString(), "PaymentRefundedV1", envelope);
+            log.info("Successfully refunded payment for order {}", orderId);
+        } catch (Exception e) {
+            log.error("Error processing refund for order {}", orderId, e);
+            throw e;
+        }
+    }
+
+    private void saveOutboxEvent(String aggregateId, String eventType, Object envelope) {
         try {
             OutboxEvent outboxEvent = new OutboxEvent();
             outboxEvent.setAggregateType("Order"); // Payment acts on Order aggregate
             outboxEvent.setAggregateId(aggregateId);
             outboxEvent.setEventType(eventType);
-            outboxEvent.setPayload(objectMapper.writeValueAsString(payload));
+            outboxEvent.setPayload(objectMapper.writeValueAsString(envelope));
             outboxEvent.setStatus(OutboxStatus.PENDING);
             outboxEventRepository.save(outboxEvent);
         } catch (JsonProcessingException e) {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oro.common.event.EventEnvelope;
 import com.oro.common.event.inventory.InventoryFailedV1;
+import com.oro.common.event.inventory.InventoryReleasedV1;
 import com.oro.common.event.inventory.InventoryReservedV1;
 import com.oro.inventory.domain.InventoryOrderLine;
 import com.oro.inventory.domain.ProductStock;
@@ -83,6 +84,50 @@ public class InventoryService {
             log.error("Error processing inventory reservation for order {}", orderId, e);
             throw e;
         }
+    }
+
+    @Transactional
+    public void releaseReservation(UUID orderId) {
+        log.info("Processing inventory release for order: {}", orderId);
+        
+        List<InventoryOrderLine> orderLines = inventoryOrderLineRepository.findByOrderId(orderId);
+        if (orderLines.isEmpty()) {
+            log.warn("No order lines found for order {}. Cannot release inventory.", orderId);
+            return;
+        }
+
+        try {
+            List<UUID> sortedProductIds = orderLines.stream()
+                    .map(InventoryOrderLine::getProductId)
+                    .sorted()
+                    .distinct()
+                    .toList();
+            
+            for (UUID productId : sortedProductIds) {
+                ProductStock stock = productStockRepository.findByProductIdForUpdate(productId).orElse(null);
+                if (stock != null) {
+                    int releaseQty = orderLines.stream()
+                            .filter(l -> l.getProductId().equals(productId))
+                            .mapToInt(InventoryOrderLine::getQuantity)
+                            .sum();
+                    
+                    stock.setAvailableQty(stock.getAvailableQty() + releaseQty);
+                    stock.setReservedQty(stock.getReservedQty() - releaseQty);
+                    productStockRepository.save(stock);
+                }
+            }
+            
+            emitReleased(orderId);
+        } catch (Exception e) {
+            log.error("Error processing inventory release for order {}", orderId, e);
+            throw e;
+        }
+    }
+    
+    private void emitReleased(UUID orderId) {
+        InventoryReleasedV1 payload = new InventoryReleasedV1(orderId);
+        EventEnvelope<InventoryReleasedV1> envelope = EventEnvelope.create("InventoryReleased", orderId.toString(), "1.0", payload);
+        saveOutboxEvent(orderId, "InventoryReleased", envelope);
     }
     
     private void emitFailed(UUID orderId, String reason) {

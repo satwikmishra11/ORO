@@ -73,7 +73,7 @@ public class SagaStatusConsumer {
 
     private boolean isSagaEvent(String eventType) {
         return switch (eventType) {
-            case "PaymentCompleted", "PaymentFailed", "InventoryReserved", "InventoryFailed", "ShipmentCreated" -> true;
+            case "PaymentCompleted", "PaymentFailed", "InventoryReserved", "InventoryFailed", "ShipmentCreated", "ShipmentFailed" -> true;
             default -> false;
         };
     }
@@ -83,11 +83,8 @@ public class SagaStatusConsumer {
             case "PaymentCompleted":
                 order.setStatus(OrderStatus.INVENTORY_PENDING);
                 break;
-            case "PaymentFailed":
-                order.setStatus(OrderStatus.PAYMENT_FAILED);
-                break;
-            case "InventoryFailed":
-                order.setStatus(OrderStatus.INVENTORY_FAILED);
+            case "PaymentFailed", "InventoryFailed", "ShipmentFailed":
+                order.setStatus(OrderStatus.CANCELLED);
                 break;
             case "ShipmentCreated":
                 order.setStatus(OrderStatus.SHIPPED);
