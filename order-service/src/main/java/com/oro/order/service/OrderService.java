@@ -28,6 +28,10 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final com.oro.order.saga.SagaOrchestrator sagaOrchestrator;
+    
+    @org.springframework.beans.factory.annotation.Value("${saga.mode:CHOREOGRAPHY}")
+    private String sagaMode;
 
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
@@ -55,38 +59,42 @@ public class OrderService {
 
         OrderResponse response = mapToResponse(savedOrder);
         
-        List<OrderCreatedV1.OrderItem> eventItems = savedOrder.getItems().stream()
-                .map(i -> new OrderCreatedV1.OrderItem(i.getProductId(), i.getQuantity(), i.getUnitPrice()))
-                .collect(Collectors.toList());
+        if ("ORCHESTRATION".equalsIgnoreCase(sagaMode)) {
+            sagaOrchestrator.startSaga(savedOrder);
+        } else {
+            List<OrderCreatedV1.OrderItem> eventItems = savedOrder.getItems().stream()
+                    .map(i -> new OrderCreatedV1.OrderItem(i.getProductId(), i.getQuantity(), i.getUnitPrice()))
+                    .collect(Collectors.toList());
+                    
+            OrderCreatedV1 orderCreated = new OrderCreatedV1(
+                    savedOrder.getId(),
+                    savedOrder.getCustomerId(),
+                    eventItems,
+                    savedOrder.getTotalAmount(),
+                    savedOrder.getShippingAddress()
+            );
+            
+            EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create(
+                    "OrderCreated",
+                    savedOrder.getId().toString(),
+                    "v1",
+                    orderCreated
+            );
+            
+            try {
+                String payload = objectMapper.writeValueAsString(envelope);
                 
-        OrderCreatedV1 orderCreated = new OrderCreatedV1(
-                savedOrder.getId(),
-                savedOrder.getCustomerId(),
-                eventItems,
-                savedOrder.getTotalAmount(),
-                savedOrder.getShippingAddress()
-        );
-        
-        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create(
-                "OrderCreated",
-                savedOrder.getId().toString(),
-                "v1",
-                orderCreated
-        );
-        
-        try {
-            String payload = objectMapper.writeValueAsString(envelope);
-            
-            OutboxEvent outboxEvent = new OutboxEvent();
-            outboxEvent.setAggregateType("Order");
-            outboxEvent.setAggregateId(savedOrder.getId().toString());
-            outboxEvent.setEventType("OrderCreated");
-            outboxEvent.setPayload(payload);
-            outboxEvent.setStatus(OutboxStatus.PENDING);
-            
-            outboxEventRepository.save(outboxEvent);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("Failed to serialize order event", e);
+                OutboxEvent outboxEvent = new OutboxEvent();
+                outboxEvent.setAggregateType("Order");
+                outboxEvent.setAggregateId(savedOrder.getId().toString());
+                outboxEvent.setEventType("OrderCreated");
+                outboxEvent.setPayload(payload);
+                outboxEvent.setStatus(OutboxStatus.PENDING);
+                
+                outboxEventRepository.save(outboxEvent);
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException("Failed to serialize order event", e);
+            }
         }
 
         return response;
