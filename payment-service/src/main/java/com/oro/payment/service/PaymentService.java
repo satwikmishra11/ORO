@@ -81,7 +81,7 @@ public class PaymentService {
             String reason = balanceOpt.isEmpty() ? "Customer not found" : "Insufficient funds";
             PaymentFailedV1 payload = new PaymentFailedV1(orderId, reason);
             EventEnvelope<PaymentFailedV1> envelope = EventEnvelope.create(
-                    "PaymentFailedV1",
+                    "PaymentFailed",
                     orderId.toString(),
                     "1.0",
                     payload

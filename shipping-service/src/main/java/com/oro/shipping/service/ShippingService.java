@@ -37,7 +37,8 @@ public class ShippingService {
         // Ensure order is known
         ShippingOrderCache cache = shippingOrderCacheRepository.findById(orderId).orElse(null);
         if (cache == null) {
-            log.warn("Order {} not found in shipping cache. Proceeding without address...", orderId);
+            log.warn("Order {} not found in shipping cache. Throwing exception to retry later...", orderId);
+            throw new RuntimeException("Order details not yet cached for shipping");
         } else {
             log.info("Shipping to address: {}", cache.getShippingAddress());
             if (cache.getShippingAddress() != null && cache.getShippingAddress().toUpperCase().contains("INVALID")) {

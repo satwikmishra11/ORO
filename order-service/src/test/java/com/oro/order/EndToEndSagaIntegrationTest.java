@@ -154,4 +154,116 @@ public class EndToEndSagaIntegrationTest {
             assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPED);
         });
     }
+
+    @Test
+    void shouldCancelOrderOnPaymentFailure() {
+        // Amount > 5000 will fail payment
+        Map<String, Object> request = Map.of(
+                "customerId", "22222222-2222-2222-2222-222222222222",
+                "shippingAddress", "123 Main St",
+                "items", List.of(
+                        Map.of(
+                                "productId", "11111111-1111-1111-1111-111111111111",
+                                "quantity", 1,
+                                "unitPrice", 6000.0
+                        )
+                )
+        );
+
+        ResponseEntity<Map> response = restTemplate.postForEntity("/orders", request, Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        
+        UUID orderId = UUID.fromString((String) response.getBody().get("id"));
+
+        await().atMost(30, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).untilAsserted(() -> {
+            var order = orderRepository.findById(orderId).orElseThrow();
+            assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        });
+    }
+
+    @Test
+    void shouldRefundPaymentOnInventoryFailure() throws Exception {
+        // Product 33333333-3333-3333-3333-333333333333 has 10 stock. Order 15 -> fail.
+        Map<String, Object> request = Map.of(
+                "customerId", "22222222-2222-2222-2222-222222222222",
+                "shippingAddress", "123 Main St",
+                "items", List.of(
+                        Map.of(
+                                "productId", "33333333-3333-3333-3333-333333333333",
+                                "quantity", 15,
+                                "unitPrice", 10.0
+                        )
+                )
+        );
+
+        ResponseEntity<Map> response = restTemplate.postForEntity("/orders", request, Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        
+        UUID orderId = UUID.fromString((String) response.getBody().get("id"));
+
+        // Wait for order to be cancelled
+        await().atMost(30, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).untilAsserted(() -> {
+            var order = orderRepository.findById(orderId).orElseThrow();
+            assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        });
+
+        // Verify payment is refunded in the database
+        try (var conn = java.sql.DriverManager.getConnection(postgres.getJdbcUrl() + "&currentSchema=payment_db", postgres.getUsername(), postgres.getPassword())) {
+            try (var stmt = conn.prepareStatement("SELECT status FROM payments WHERE order_id = ?")) {
+                stmt.setString(1, orderId.toString());
+                var rs = stmt.executeQuery();
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getString("status")).isEqualTo("REFUNDED");
+            }
+        }
+    }
+
+    @Test
+    void shouldReleaseInventoryAndRefundOnShippingFailure() throws Exception {
+        // Shipping address "INVALID" -> fail shipment
+        Map<String, Object> request = Map.of(
+                "customerId", "22222222-2222-2222-2222-222222222222",
+                "shippingAddress", "INVALID ADDRESS",
+                "items", List.of(
+                        Map.of(
+                                "productId", "22222222-2222-2222-2222-222222222222",
+                                "quantity", 2,
+                                "unitPrice", 10.0
+                        )
+                )
+        );
+
+        ResponseEntity<Map> response = restTemplate.postForEntity("/orders", request, Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        
+        UUID orderId = UUID.fromString((String) response.getBody().get("id"));
+
+        // Wait for order to be cancelled
+        await().atMost(30, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).untilAsserted(() -> {
+            var order = orderRepository.findById(orderId).orElseThrow();
+            assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        });
+
+        // Verify payment is refunded
+        try (var conn = java.sql.DriverManager.getConnection(postgres.getJdbcUrl() + "&currentSchema=payment_db", postgres.getUsername(), postgres.getPassword())) {
+            try (var stmt = conn.prepareStatement("SELECT status FROM payments WHERE order_id = ?")) {
+                stmt.setString(1, orderId.toString());
+                var rs = stmt.executeQuery();
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getString("status")).isEqualTo("REFUNDED");
+            }
+        }
+
+        // Verify inventory is released
+        // (Initial available was 50, reserved was 0. So it should be back to 50 and 0)
+        try (var conn = java.sql.DriverManager.getConnection(postgres.getJdbcUrl() + "&currentSchema=inventory_db", postgres.getUsername(), postgres.getPassword())) {
+            try (var stmt = conn.prepareStatement("SELECT available_qty, reserved_qty FROM product_stock WHERE product_id = ?")) {
+                stmt.setObject(1, UUID.fromString("22222222-2222-2222-2222-222222222222"));
+                var rs = stmt.executeQuery();
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt("available_qty")).isEqualTo(50);
+                assertThat(rs.getInt("reserved_qty")).isEqualTo(0);
+            }
+        }
+    }
 }
