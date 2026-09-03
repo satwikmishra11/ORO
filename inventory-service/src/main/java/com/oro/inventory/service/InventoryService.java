@@ -142,6 +142,69 @@ public class InventoryService {
         saveOutboxEvent(orderId, "InventoryReserved", envelope);
     }
     
+    @Transactional
+    public boolean processReserveCommandOrchestration(com.oro.common.command.inventory.ReserveInventoryCommandV1 cmd) {
+        UUID orderId = cmd.orderId();
+        log.info("Orchestration: Processing inventory reservation for order: {}", orderId);
+        
+        // Ensure lines exist
+        List<InventoryOrderLine> existingLines = inventoryOrderLineRepository.findByOrderId(orderId);
+        if (existingLines.isEmpty()) {
+            for (var item : cmd.items()) {
+                InventoryOrderLine line = new InventoryOrderLine();
+                line.setId(UUID.randomUUID());
+                line.setOrderId(orderId);
+                line.setProductId(item.productId());
+                line.setQuantity(item.quantity());
+                inventoryOrderLineRepository.save(line);
+                existingLines.add(line);
+            }
+        }
+
+        try {
+            List<UUID> sortedProductIds = existingLines.stream()
+                    .map(InventoryOrderLine::getProductId)
+                    .sorted()
+                    .distinct()
+                    .toList();
+            
+            boolean allAvailable = true;
+            for (UUID productId : sortedProductIds) {
+                Optional<ProductStock> stockOpt = productStockRepository.findByProductIdForUpdate(productId);
+                
+                int requiredQty = existingLines.stream()
+                        .filter(l -> l.getProductId().equals(productId))
+                        .mapToInt(InventoryOrderLine::getQuantity)
+                        .sum();
+                        
+                if (stockOpt.isEmpty() || stockOpt.get().getAvailableQty() < requiredQty) {
+                    allAvailable = false;
+                    break;
+                }
+            }
+            
+            if (allAvailable) {
+                for (InventoryOrderLine line : existingLines) {
+                    ProductStock stock = productStockRepository.findByProductIdForUpdate(line.getProductId()).get();
+                    stock.setAvailableQty(stock.getAvailableQty() - line.getQuantity());
+                    stock.setReservedQty(stock.getReservedQty() + line.getQuantity());
+                    productStockRepository.save(stock);
+                }
+                return true;
+            } else {
+                return false;
+            }
+        } catch (Exception e) {
+            log.error("Error processing inventory reservation for order {}", orderId, e);
+            throw e;
+        }
+    }
+    
+    @Transactional
+    public void processReleaseCommandOrchestration(com.oro.common.command.inventory.ReleaseInventoryCommandV1 cmd) {
+        releaseReservation(cmd.orderId()); // Reuse existing logic (without idempotency check because that's in consumer)
+    }
+    
     private void saveOutboxEvent(UUID orderId, String eventType, Object envelope) {
         try {
             String payload = objectMapper.writeValueAsString(envelope);
