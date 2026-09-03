@@ -93,6 +93,48 @@ public class PaymentService {
     }
 
     @Transactional
+    public boolean processOrderCreatedOrchestration(UUID eventId, UUID orderId, UUID customerId, BigDecimal totalAmount) {
+        if (!idempotencyGuard.tryClaim("payment-service-orchestration", eventId)) {
+            log.info("Duplicate command {}, skipping payment processing for order {}", eventId, orderId);
+            // If duplicate, we assume it was processed successfully. 
+            // Better to check DB for actual status.
+            return paymentRepository.findByOrderId(orderId.toString())
+                    .map(p -> p.getStatus() == PaymentStatus.COMPLETED)
+                    .orElse(false);
+        }
+
+        log.info("Orchestration: Processing payment for order {} (amount: {})", orderId, totalAmount);
+        
+        Optional<CustomerBalance> balanceOpt = customerBalanceRepository.findByCustomerId(customerId.toString());
+        
+        if (balanceOpt.isPresent() && balanceOpt.get().getBalance().compareTo(totalAmount) >= 0) {
+            CustomerBalance balance = balanceOpt.get();
+            balance.setBalance(balance.getBalance().subtract(totalAmount));
+            customerBalanceRepository.save(balance);
+
+            Payment payment = Payment.builder()
+                    .orderId(orderId.toString())
+                    .customerId(customerId.toString())
+                    .amount(totalAmount)
+                    .status(PaymentStatus.COMPLETED)
+                    .build();
+            paymentRepository.save(payment);
+            
+            return true;
+        } else {
+            Payment payment = Payment.builder()
+                    .orderId(orderId.toString())
+                    .customerId(customerId.toString())
+                    .amount(totalAmount)
+                    .status(PaymentStatus.FAILED)
+                    .build();
+            paymentRepository.save(payment);
+            
+            return false;
+        }
+    }
+
+    @Transactional
     public void refundPayment(UUID orderId) {
         log.info("Processing refund for order: {}", orderId);
         
@@ -126,6 +168,31 @@ public class PaymentService {
             log.error("Error processing refund for order {}", orderId, e);
             throw e;
         }
+    }
+
+    @Transactional
+    public void refundPaymentOrchestration(UUID eventId, UUID orderId) {
+        if (!idempotencyGuard.tryClaim("payment-service-orchestration-refund", eventId)) {
+            log.info("Duplicate refund command {}, skipping for order {}", eventId, orderId);
+            return;
+        }
+        
+        log.info("Orchestration: Processing refund for order: {}", orderId);
+        
+        Payment payment = paymentRepository.findByOrderId(orderId.toString()).orElse(null);
+        if (payment == null || payment.getStatus() != PaymentStatus.COMPLETED) {
+            log.warn("No completed payment found for order {}. Skipping refund.", orderId);
+            return;
+        }
+
+        CustomerBalance balance = customerBalanceRepository.findByCustomerId(payment.getCustomerId())
+                .orElseThrow(() -> new RuntimeException("Customer balance not found for refund"));
+        
+        balance.setBalance(balance.getBalance().add(payment.getAmount()));
+        customerBalanceRepository.save(balance);
+
+        payment.setStatus(PaymentStatus.REFUNDED);
+        paymentRepository.save(payment);
     }
 
     private void saveOutboxEvent(String aggregateId, String eventType, Object envelope) {

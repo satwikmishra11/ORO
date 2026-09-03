@@ -96,6 +96,7 @@ public class SagaTimeoutPoller {
     }
     
     private void emitCommand(SagaInstance saga, String commandType, EventEnvelope<?> envelope) {
+        String topic = getCommandTopic(commandType);
         try {
             String payload = objectMapper.writeValueAsString(envelope);
             OutboxEvent outboxEvent = new OutboxEvent();
@@ -104,10 +105,19 @@ public class SagaTimeoutPoller {
             outboxEvent.setEventType(commandType);
             outboxEvent.setPayload(payload);
             outboxEvent.setStatus(OutboxStatus.PENDING);
+            outboxEvent.setTopic(topic);
             outboxEventRepository.save(outboxEvent);
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize command", e);
         }
+    }
+
+    private String getCommandTopic(String commandType) {
+        return switch (commandType) {
+            case "RefundPayment" -> "payment.commands.v1";
+            case "ReleaseInventory" -> "inventory.commands.v1";
+            default -> throw new IllegalArgumentException("Unknown command type: " + commandType);
+        };
     }
 
     private void logSagaAction(java.util.UUID sagaId, String eventType, Object payloadObj) {

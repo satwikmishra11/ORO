@@ -155,6 +155,7 @@ public class SagaOrchestrator {
     }
 
     private void emitCommand(UUID sagaId, String commandType, EventEnvelope<?> envelope) {
+        String topic = getCommandTopic(commandType);
         try {
             String payload = objectMapper.writeValueAsString(envelope);
             OutboxEvent outboxEvent = new OutboxEvent();
@@ -163,10 +164,20 @@ public class SagaOrchestrator {
             outboxEvent.setEventType(commandType);
             outboxEvent.setPayload(payload);
             outboxEvent.setStatus(OutboxStatus.PENDING);
+            outboxEvent.setTopic(topic);
             outboxEventRepository.save(outboxEvent);
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize command", e);
         }
+    }
+
+    private String getCommandTopic(String commandType) {
+        return switch (commandType) {
+            case "ProcessPayment", "RefundPayment" -> "payment.commands.v1";
+            case "ReserveInventory", "ReleaseInventory" -> "inventory.commands.v1";
+            case "ShipOrder" -> "shipping.commands.v1";
+            default -> throw new IllegalArgumentException("Unknown command type: " + commandType);
+        };
     }
 
     private void logSagaAction(UUID sagaId, String eventType, Object payloadObj) {
