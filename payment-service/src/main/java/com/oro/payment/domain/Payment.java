@@ -33,6 +33,8 @@ public class Payment {
 
     private String orderId;
 
+    private String customerId;
+
     private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)

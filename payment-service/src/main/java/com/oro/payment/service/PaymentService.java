@@ -53,6 +53,7 @@ public class PaymentService {
 
             Payment payment = Payment.builder()
                     .orderId(orderId.toString())
+                    .customerId(customerId.toString())
                     .amount(totalAmount)
                     .status(PaymentStatus.COMPLETED)
                     .build();
@@ -71,6 +72,7 @@ public class PaymentService {
         } else {
             Payment payment = Payment.builder()
                     .orderId(orderId.toString())
+                    .customerId(customerId.toString())
                     .amount(totalAmount)
                     .status(PaymentStatus.FAILED)
                     .build();
