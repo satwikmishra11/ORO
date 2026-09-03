@@ -103,7 +103,7 @@ public class PaymentService {
         }
 
         try {
-            CustomerBalance balance = customerBalanceRepository.findByCustomerIdForUpdate(payment.getCustomerId())
+            CustomerBalance balance = customerBalanceRepository.findByCustomerId(payment.getCustomerId())
                     .orElseThrow(() -> new RuntimeException("Customer balance not found for refund"));
             
             balance.setBalance(balance.getBalance().add(payment.getAmount()));
