@@ -36,3 +36,5 @@ management:
     web:
       exposure:
         include: health,info
+saga:
+  mode: CHOREOGRAPHY

@@ -36,6 +36,21 @@ CREATE TABLE IF NOT EXISTS order_items (
     quantity INT NOT NULL,
     unit_price DECIMAL(19, 2) NOT NULL
 );
+CREATE TABLE IF NOT EXISTS saga_instances (
+    saga_id UUID PRIMARY KEY,
+    order_id UUID NOT NULL,
+    current_step VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS saga_logs (
+    id UUID PRIMARY KEY,
+    saga_id UUID NOT NULL REFERENCES saga_instances(saga_id),
+    event_type VARCHAR(100) NOT NULL,
+    payload JSONB NOT NULL,
+    timestamp TIMESTAMP NOT NULL
+);
 
 SET search_path TO payment_db;
 CREATE TABLE IF NOT EXISTS processed_events (
