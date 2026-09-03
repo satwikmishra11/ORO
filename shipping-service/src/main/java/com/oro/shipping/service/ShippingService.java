@@ -71,6 +71,34 @@ public class ShippingService {
         saveOutboxEvent(orderId, "ShipmentCreated", envelope);
     }
     
+    @Transactional
+    public boolean processShipOrderCommandOrchestration(UUID orderId, String shippingAddress) {
+        log.info("Orchestration: Processing shipping for order: {}", orderId);
+        
+        log.info("Shipping to address: {}", shippingAddress);
+        if (shippingAddress != null && shippingAddress.toUpperCase().contains("INVALID")) {
+            log.error("Invalid shipping address for order {}. Failing shipment.", orderId);
+            return false;
+        }
+
+        // Simulate packing time
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        // Save Shipment
+        Shipment shipment = Shipment.builder()
+                .orderId(orderId)
+                .status("SHIPPED")
+                .createdAt(Instant.now())
+                .build();
+        shipmentRepository.save(shipment);
+        
+        return true;
+    }
+    
     private void saveOutboxEvent(UUID orderId, String eventType, Object envelope) {
         try {
             String payload = objectMapper.writeValueAsString(envelope);
