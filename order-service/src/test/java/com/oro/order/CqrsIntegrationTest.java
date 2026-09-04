@@ -128,7 +128,7 @@ public class CqrsIntegrationTest {
             ResponseEntity<OrderView> cqrsResponse = restTemplate.getForEntity("/orders/" + orderIdStr + "/status", OrderView.class);
             assertThat(cqrsResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(cqrsResponse.getBody()).isNotNull();
-            assertThat(cqrsResponse.getBody().getStatus()).isEqualTo("SHIPPED");
+            assertThat(cqrsResponse.getBody().getStatus()).isEqualTo("COMPLETED");
             assertThat(cqrsResponse.getBody().getTimeline()).hasSizeGreaterThanOrEqualTo(4);
         });
     }
