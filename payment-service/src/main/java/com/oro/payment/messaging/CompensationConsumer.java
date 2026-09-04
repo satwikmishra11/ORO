@@ -9,6 +9,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.retry.annotation.Backoff;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,12 @@ public class CompensationConsumer {
     private final IdempotencyGuard idempotencyGuard;
     private final PaymentService paymentService;
 
+    @RetryableTopic(
+            attempts = "5",
+            backoff = @Backoff(delay = 1000, multiplier = 2.0),
+            autoCreateTopics = "false",
+            dltTopicSuffix = "-dlq"
+    )
     @KafkaListener(topics = "inventory.events.v1", groupId = "payment-service-group")
     @Transactional
     public void consume(ConsumerRecord<String, String> record) {

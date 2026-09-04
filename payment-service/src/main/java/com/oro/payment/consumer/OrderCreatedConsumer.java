@@ -9,6 +9,9 @@ import com.oro.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.retry.annotation.Backoff;
+
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,6 +22,12 @@ public class OrderCreatedConsumer {
     private final PaymentService paymentService;
     private final ObjectMapper objectMapper;
 
+    @RetryableTopic(
+            attempts = "5",
+            backoff = @Backoff(delay = 1000, multiplier = 2.0),
+            autoCreateTopics = "false",
+            dltTopicSuffix = "-dlq"
+    )
     @KafkaListener(topics = "orders.events.v1", groupId = "payment-service-group")
     public void consume(String message) {
         log.info("payment-service received message on orders.events.v1: {}", message);
