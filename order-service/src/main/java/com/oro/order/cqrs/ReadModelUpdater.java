@@ -85,15 +85,16 @@ public class ReadModelUpdater {
             }
 
             // Update status based on event type
+            String newStatus = view.getStatus();
             switch (eventType) {
-                case "PaymentCompleted" -> view.setStatus("INVENTORY_PENDING");
-                case "PaymentFailed" -> view.setStatus("CANCELLED");
-                case "InventoryReserved" -> view.setStatus("SHIPPED"); // Technically SHIPPING_PENDING, but let's match choreography flows where next step is shipping
-                case "InventoryFailed" -> view.setStatus("CANCELLED");
-                case "ShipmentCreated" -> view.setStatus("COMPLETED");
-                case "ShipmentFailed" -> view.setStatus("CANCELLED"); // Compensation follows
-                case "PaymentRefunded" -> view.setStatus("CANCELLED");
-                case "InventoryReleased" -> view.setStatus("CANCELLED");
+                case "PaymentCompleted" -> newStatus = "INVENTORY_PENDING";
+                case "PaymentFailed", "InventoryFailed", "ShipmentFailed", "PaymentRefunded", "InventoryReleased" -> newStatus = "CANCELLED";
+                case "InventoryReserved" -> newStatus = "SHIPPED"; 
+                case "ShipmentCreated" -> newStatus = "COMPLETED";
+            }
+            
+            if (getStatePriority(newStatus) > getStatePriority(view.getStatus())) {
+                view.setStatus(newStatus);
             }
 
             // Append to timeline
@@ -110,5 +111,18 @@ public class ReadModelUpdater {
             log.error("Failed to process event for read model", e);
             throw new RuntimeException(e);
         }
+    }
+
+    private int getStatePriority(String status) {
+        if (status == null) return -1;
+        return switch (status) {
+            case "CREATED" -> 0;
+            case "PAYMENT_PENDING" -> 1;
+            case "INVENTORY_PENDING" -> 2;
+            case "SHIPPED" -> 3;
+            case "COMPLETED" -> 4;
+            case "PAYMENT_FAILED", "INVENTORY_FAILED", "CANCELLED" -> 100;
+            default -> -1;
+        };
     }
 }

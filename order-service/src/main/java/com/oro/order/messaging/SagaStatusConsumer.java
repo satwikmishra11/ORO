@@ -88,25 +88,45 @@ public class SagaStatusConsumer {
     }
 
     private void updateOrderStatus(Order order, String eventType) {
+        OrderStatus newStatus = order.getStatus();
         switch (eventType) {
             case "PaymentCompleted":
-                order.setStatus(OrderStatus.INVENTORY_PENDING);
+                newStatus = OrderStatus.INVENTORY_PENDING;
                 break;
-            case "PaymentFailed", "InventoryFailed", "ShipmentFailed":
-                order.setStatus(OrderStatus.CANCELLED);
+            case "PaymentFailed":
+            case "InventoryFailed":
+            case "ShipmentFailed":
+                newStatus = OrderStatus.CANCELLED;
                 break;
             case "ShipmentCreated":
-                order.setStatus(OrderStatus.SHIPPED);
+                newStatus = OrderStatus.SHIPPED;
                 break;
             case "InventoryReserved":
-                // the prompt said InventoryReservedV1 -> SHIPPED as an example, but we map ShipmentCreated to SHIPPED.
-                // We'll just leave it or transition to a non-existent state. 
-                // Let's do nothing on InventoryReserved since ShipmentCreated will come later and make it SHIPPED.
                 log.info("Inventory reserved for order {}, waiting for shipment", order.getId());
-                break;
+                return;
             default:
                 log.warn("Unknown event type for saga: {}", eventType);
+                return;
         }
-        log.info("Order {} transitioned to status {} after event {}", order.getId(), order.getStatus(), eventType);
+
+        if (getStatePriority(newStatus) > getStatePriority(order.getStatus())) {
+            log.info("Order {} transitioned from {} to {} after event {}", order.getId(), order.getStatus(), newStatus, eventType);
+            order.setStatus(newStatus);
+        } else {
+            log.info("Order {} ignored transition to {} (current: {}) for event {}", order.getId(), newStatus, order.getStatus(), eventType);
+        }
+    }
+
+    private int getStatePriority(OrderStatus status) {
+        if (status == null) return -1;
+        return switch (status) {
+            case CREATED -> 0;
+            case PAYMENT_PENDING -> 1;
+            case INVENTORY_PENDING -> 2;
+            case SHIPPED -> 3;
+            case COMPLETED -> 4;
+            case PAYMENT_FAILED, INVENTORY_FAILED, CANCELLED -> 100;
+            default -> -1;
+        };
     }
 }
