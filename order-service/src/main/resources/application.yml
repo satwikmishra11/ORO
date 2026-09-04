@@ -38,3 +38,7 @@ management:
         include: health,info
 saga:
   mode: CHOREOGRAPHY
+  endpoint:
+    health:
+      probes:
+        enabled: true
