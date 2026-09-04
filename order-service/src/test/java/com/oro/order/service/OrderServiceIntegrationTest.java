@@ -48,6 +48,9 @@ class OrderServiceIntegrationTest {
     @MockBean
     private org.springframework.kafka.core.KafkaTemplate<String, String> kafkaTemplate;
 
+    @MockBean
+    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+
     @Autowired
     private OrderRepository orderRepository;
 
