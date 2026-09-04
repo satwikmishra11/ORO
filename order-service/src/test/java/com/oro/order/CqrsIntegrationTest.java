@@ -79,6 +79,7 @@ public class CqrsIntegrationTest {
                         "spring.datasource.username=" + postgres.getUsername(),
                         "spring.datasource.password=" + postgres.getPassword(),
                         "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
+                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "spring.jpa.hibernate.ddl-auto=update",
                         "outbox.topic=payments.events.v1").run();
 
@@ -88,6 +89,7 @@ public class CqrsIntegrationTest {
                         "spring.datasource.username=" + postgres.getUsername(),
                         "spring.datasource.password=" + postgres.getPassword(),
                         "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
+                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "spring.jpa.hibernate.ddl-auto=update",
                         "outbox.topic=inventory.events.v1").run();
 
@@ -97,6 +99,7 @@ public class CqrsIntegrationTest {
                         "spring.datasource.username=" + postgres.getUsername(),
                         "spring.datasource.password=" + postgres.getPassword(),
                         "spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
+                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "spring.jpa.hibernate.ddl-auto=update",
                         "outbox.topic=shipping.events.v1").run();
     }
