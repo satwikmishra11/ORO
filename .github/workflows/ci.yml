@@ -21,11 +21,11 @@ jobs:
         cache: maven
         
     - name: Start services (Testcontainers handles it, but optionally start docker-compose)
-      run: docker-compose up -d
+      run: docker compose up -d
       
     - name: Build and Test with Maven
       run: mvn -B clean verify
       
     - name: Tear down services
       if: always()
-      run: docker-compose down
+      run: docker compose down
