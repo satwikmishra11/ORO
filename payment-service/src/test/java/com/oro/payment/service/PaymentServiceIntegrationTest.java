@@ -111,7 +111,7 @@ class PaymentServiceIntegrationTest {
 
         UUID eventId = UUID.randomUUID();
         OrderCreatedV1 payload = new OrderCreatedV1(orderId, customerId, Collections.emptyList(), amount, "123 Test Ave");
-        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create("OrderCreatedV1", orderId.toString(), "1.0", payload);
+        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create("OrderCreated", orderId.toString(), "1.0", payload);
         
         // Act
         kafkaTemplate.send("orders.events.v1", orderId.toString(), objectMapper.writeValueAsString(envelope)).join();
@@ -147,7 +147,7 @@ class PaymentServiceIntegrationTest {
 
         UUID eventId = UUID.randomUUID();
         OrderCreatedV1 payload = new OrderCreatedV1(orderId, customerId, Collections.emptyList(), amount, "123 Test Ave");
-        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create("OrderCreatedV1", orderId.toString(), "1.0", payload);
+        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create("OrderCreated", orderId.toString(), "1.0", payload);
         
         // Act
         kafkaTemplate.send("orders.events.v1", orderId.toString(), objectMapper.writeValueAsString(envelope)).join();
@@ -183,7 +183,7 @@ class PaymentServiceIntegrationTest {
 
         UUID eventId = UUID.randomUUID();
         OrderCreatedV1 payload = new OrderCreatedV1(orderId, customerId, Collections.emptyList(), amount, "123 Test Ave");
-        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create("OrderCreatedV1", orderId.toString(), "1.0", payload);
+        EventEnvelope<OrderCreatedV1> envelope = EventEnvelope.create("OrderCreated", orderId.toString(), "1.0", payload);
         String message = objectMapper.writeValueAsString(envelope);
         
         // Act - Send the EXACT same event ID twice
