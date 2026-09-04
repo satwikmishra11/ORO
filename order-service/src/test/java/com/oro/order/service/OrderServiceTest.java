@@ -1,6 +1,7 @@
 package com.oro.order.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oro.order.api.dto.CreateOrderItemRequest;
 import com.oro.order.api.dto.CreateOrderRequest;
 import com.oro.order.api.dto.OrderResponse;
 import com.oro.order.domain.Order;
@@ -56,7 +57,7 @@ public class OrderServiceTest {
         request.setCustomerId(UUID.randomUUID());
         request.setShippingAddress("123 Main St");
         
-        CreateOrderRequest.OrderItemRequest item = new CreateOrderRequest.OrderItemRequest();
+        CreateOrderItemRequest item = new CreateOrderItemRequest();
         item.setProductId(UUID.randomUUID());
         item.setQuantity(2);
         item.setUnitPrice(BigDecimal.valueOf(50.0));
