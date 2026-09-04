@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.oro.common.event.EventEnvelope;
 import com.oro.common.event.inventory.InventoryReservedV1;
 import com.oro.common.event.payment.PaymentCompletedV1;
+import com.oro.common.event.shipping.ShipmentCreatedV1;
 import com.oro.inventory.InventoryApplication;
 import com.oro.order.cqrs.OrderView;
 import com.oro.order.domain.OrderStatus;
@@ -175,8 +176,8 @@ public class ChaosIntegrationTest {
         
         // Assert idempotency guard has only ONE entry for this event ID for 'order-saga-PaymentCompleted'
         try (var conn = java.sql.DriverManager.getConnection(postgres.getJdbcUrl() + "&currentSchema=order_db", postgres.getUsername(), postgres.getPassword())) {
-            try (var stmt = conn.prepareStatement("SELECT COUNT(*) as cnt FROM processed_events WHERE event_id = ? AND consumer_name = 'order-saga-PaymentCompleted'")) {
-                stmt.setString(1, manualEventId.toString());
+            try (var stmt = conn.prepareStatement("SELECT COUNT(*) as cnt FROM processed_events WHERE event_id = ? AND consumer_name = 'order-saga-PaymentCompletedV1'")) {
+                stmt.setObject(1, manualEventId);
                 var rs = stmt.executeQuery();
                 assertThat(rs.next()).isTrue();
                 // It should have only processed exactly once

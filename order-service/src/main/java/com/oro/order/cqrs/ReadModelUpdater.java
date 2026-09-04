@@ -87,8 +87,8 @@ public class ReadModelUpdater {
             // Update status based on event type
             String newStatus = view.getStatus();
             switch (eventType) {
-                case "PaymentCompleted" -> newStatus = "INVENTORY_PENDING";
-                case "PaymentFailed", "InventoryFailed", "ShipmentFailed", "PaymentRefunded", "InventoryReleased" -> newStatus = "CANCELLED";
+                case "PaymentCompletedV1" -> newStatus = "INVENTORY_PENDING";
+                case "PaymentFailed", "InventoryFailed", "ShipmentFailed", "PaymentRefundedV1", "InventoryReleased" -> newStatus = "CANCELLED";
                 case "InventoryReserved" -> newStatus = "SHIPPED"; 
                 case "ShipmentCreated" -> newStatus = "COMPLETED";
             }
