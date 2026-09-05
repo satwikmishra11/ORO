@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -43,6 +44,9 @@ public class EndToEndSagaIntegrationTest {
     @Container
     static KafkaContainer kafka = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.4.0"));
 
+    @Container
+    static GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+
     static ConfigurableApplicationContext paymentCtx;
     static ConfigurableApplicationContext inventoryCtx;
     static ConfigurableApplicationContext shippingCtx;
@@ -57,13 +61,12 @@ public class EndToEndSagaIntegrationTest {
         registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "update");
         registry.add("outbox.topic", () -> "orders.events.v1");
+        registry.add("spring.data.redis.host", redis::getHost);
+        registry.add("spring.data.redis.port", () -> redis.getFirstMappedPort());
     }
 
     @Autowired
     private TestRestTemplate restTemplate;
-
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     @Autowired
     private OrderRepository orderRepository;

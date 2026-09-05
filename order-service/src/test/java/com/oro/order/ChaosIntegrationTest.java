@@ -77,9 +77,6 @@ public class ChaosIntegrationTest {
     @Autowired
     private TestRestTemplate restTemplate;
 
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
-
     @Autowired
     private OrderRepository orderRepository;
 
